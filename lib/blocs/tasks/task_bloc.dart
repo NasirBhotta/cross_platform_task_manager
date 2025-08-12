@@ -71,12 +71,12 @@ class TaskBloc extends Bloc<TaskEvent, TaskState> {
   }
 
   Future<void> _onDelete(DeleteTask event, Emitter<TaskState> emit) async {
-    await localTaskRepository.deleteLocal(event.id);
+    await localTaskRepository.deleteLocal(event.taskId);
     await localTaskRepository.enqueueOperation(
       OfflineOperation(
         type: OfflineOpType.delete,
         task: TaskModel(
-          id: event.id,
+          id: event.taskId,
           title: '',
           description: '',
           createdAt: DateTime.now(),
@@ -88,10 +88,11 @@ class TaskBloc extends Bloc<TaskEvent, TaskState> {
   }
 
   Future<void> _onToggle(ToggleComplete event, Emitter<TaskState> emit) async {
-    final current = (state is TaskLoaded)
-        ? (state as TaskLoaded).tasks
-        : localTaskRepository.getAllTasks();
-    final idx = current.indexWhere((t) => t.id == event.id);
+    final current =
+        (state is TaskLoaded)
+            ? (state as TaskLoaded).tasks
+            : localTaskRepository.getAllTasks();
+    final idx = current.indexWhere((t) => t.id == event.taskId);
     if (idx >= 0) {
       final updated = current[idx].copyWith(
         isCompleted: event.isCompleted,

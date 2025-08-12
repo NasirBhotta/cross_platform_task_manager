@@ -30,11 +30,12 @@ class FirebaseTaskRepository implements TaskRepository {
         .orderBy('updatedAt', descending: true)
         .snapshots()
         .map(
-          (snap) => snap.docs.map((d) {
-            final data = d.data();
-            data['id'] = d.id;
-            return TaskModel.fromMap(_fromFirestore(data));
-          }).toList(),
+          (snap) =>
+              snap.docs.map((d) {
+                final data = d.data();
+                data['id'] = d.id;
+                return TaskModel.fromMap(_fromFirestore(data));
+              }).toList(),
         );
   }
 
@@ -42,10 +43,11 @@ class FirebaseTaskRepository implements TaskRepository {
   Future<List<TaskModel>> fetchTasks() async {
     final uid = _uid;
     if (uid.isEmpty) return [];
-    final q = await _taskCollection(uid)
-        .where('isDeleted', isEqualTo: false)
-        .orderBy('updatedAt', descending: true)
-        .get();
+    final q =
+        await _taskCollection(uid)
+            .where('isDeleted', isEqualTo: false)
+            .orderBy('updatedAt', descending: true)
+            .get();
     return q.docs.map((d) {
       final data = d.data();
       data['id'] = d.id;

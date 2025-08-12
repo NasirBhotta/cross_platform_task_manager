@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:task_manager/routes/app_router.dart';
+
 import '../../blocs/auth/auth_bloc.dart';
 import '../../blocs/auth/auth_event.dart';
 import '../../blocs/auth/auth_state.dart';
@@ -24,7 +26,15 @@ class _SignupPageState extends State<SignupPage> {
       appBar: AppBar(title: const Text('Sign Up')),
       body: BlocConsumer<AuthBloc, AuthState>(
         listener: (context, state) {
-          if (state is Authenticated) Navigator.pop(context);
+          if (state is Authenticated) {
+            Navigator.pushReplacementNamed(context, AppRoutes.home);
+          } else {
+            if (state is AuthFailure) {
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(state.message)));
+            }
+          }
         },
         builder: (context, state) {
           final isLoading = state is AuthLoading;
@@ -51,22 +61,24 @@ class _SignupPageState extends State<SignupPage> {
                   ),
                   const SizedBox(height: 16),
                   ElevatedButton(
-                    onPressed: isLoading
-                        ? null
-                        : () {
-                            if (_formKey.currentState!.validate()) {
-                              context.read<AuthBloc>().add(
-                                EmailSignUpRequested(
-                                  _emailCtrl.text.trim(),
-                                  _pwdCtrl.text,
-                                  displayName: _nameCtrl.text.trim(),
-                                ),
-                              );
-                            }
-                          },
-                    child: isLoading
-                        ? const CircularProgressIndicator()
-                        : const Text('Create account'),
+                    onPressed:
+                        isLoading
+                            ? null
+                            : () {
+                              if (_formKey.currentState!.validate()) {
+                                context.read<AuthBloc>().add(
+                                  EmailSignUpRequested(
+                                    _emailCtrl.text.trim(),
+                                    _pwdCtrl.text,
+                                    displayName: _nameCtrl.text.trim(),
+                                  ),
+                                );
+                              }
+                            },
+                    child:
+                        isLoading
+                            ? const CircularProgressIndicator()
+                            : const Text('Create account'),
                   ),
                 ],
               ),

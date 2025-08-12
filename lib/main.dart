@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:task_manager/blocs/auth/auth_state.dart';
+import 'package:task_manager/views/auth/login_page.dart';
+import 'package:task_manager/views/home/task_list_page.dart';
 import 'di/service_locator.dart';
 import 'services/firebase_service.dart';
 import 'services/notification_service.dart';
@@ -53,6 +56,18 @@ class TaskManagerApp extends StatelessWidget {
         ],
         supportedLocales: const [Locale('en')],
         onGenerateRoute: onGenerateRoute,
+        home: BlocBuilder<AuthBloc, AuthState>(
+          builder: (context, state) {
+            if (state is Authenticated) {
+              return const TaskListPage();
+            } else if (state is Unauthenticated) {
+              return const LoginPage();
+            }
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
+          },
+        ),
       ),
     );
   }

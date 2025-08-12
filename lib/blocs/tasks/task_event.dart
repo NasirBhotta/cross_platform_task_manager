@@ -8,7 +8,10 @@ abstract class TaskEvent extends Equatable {
   List<Object?> get props => [];
 }
 
-class LoadTasks extends TaskEvent {}
+class LoadTasks extends TaskEvent {
+  final String uid;
+  const LoadTasks(this.uid);
+}
 
 class AddTask extends TaskEvent {
   final TaskModel task;
@@ -21,14 +24,14 @@ class UpdateTask extends TaskEvent {
 }
 
 class DeleteTask extends TaskEvent {
-  final String id;
-  const DeleteTask(this.id);
+  final String taskId;
+  const DeleteTask(this.taskId);
 }
 
 class ToggleComplete extends TaskEvent {
-  final String id;
+  final String taskId;
   final bool isCompleted;
-  const ToggleComplete(this.id, this.isCompleted);
+  const ToggleComplete(this.taskId, this.isCompleted);
 }
 
 class SyncTasks extends TaskEvent {}

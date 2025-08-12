@@ -13,42 +13,30 @@ final GetIt serviceLocator = GetIt.instance;
 
 Future<void> setupServiceLocator() async {
   // Core services
-  serviceLocator.registerLazySingleton<FirebaseService>(
-    () => FirebaseService(),
-  );
-  serviceLocator.registerLazySingleton<NotificationService>(
-    () => NotificationService(),
-  );
-  serviceLocator.registerLazySingleton<StorageService>(() => StorageService());
-  serviceLocator.registerLazySingleton<LocalTaskRepository>(
-    () => LocalTaskRepository(),
-  );
-
-  // Repositories
-  serviceLocator.registerLazySingleton<AuthRepository>(
-    () => FirebaseAuthRepository(),
-  );
-  serviceLocator.registerLazySingleton<TaskRepository>(
-    () => FirebaseTaskRepository(),
-  );
-
-  // Sync service depends on repos
-  serviceLocator.registerLazySingleton<SyncService>(
-    () => SyncService(
-      localRepo: serviceLocator<LocalTaskRepository>(),
-      remoteRepo: serviceLocator<TaskRepository>(),
-    ),
-  );
-
-  // Blocs
-  serviceLocator.registerFactory<AuthBloc>(
-    () => AuthBloc(authRepository: serviceLocator<AuthRepository>()),
-  );
-  serviceLocator.registerFactory<TaskBloc>(
-    () => TaskBloc(
-      taskRepository: serviceLocator<TaskRepository>(),
-      localTaskRepository: serviceLocator<LocalTaskRepository>(),
-      syncService: serviceLocator<SyncService>(),
-    ),
-  );
+  serviceLocator
+    ..registerLazySingleton<FirebaseService>(() => FirebaseService())
+    ..registerLazySingleton<NotificationService>(() => NotificationService())
+    ..registerLazySingleton<StorageService>(() => StorageService())
+    ..registerLazySingleton<LocalTaskRepository>(() => LocalTaskRepository())
+    // Repositories
+    ..registerLazySingleton<AuthRepository>(() => FirebaseAuthRepository())
+    ..registerLazySingleton<TaskRepository>(() => FirebaseTaskRepository())
+    // Sync service depends on repos
+    ..registerLazySingleton<SyncService>(
+      () => SyncService(
+        localRepo: serviceLocator<LocalTaskRepository>(),
+        remoteRepo: serviceLocator<TaskRepository>(),
+      ),
+    )
+    // Blocs
+    ..registerFactory<AuthBloc>(
+      () => AuthBloc(authRepository: serviceLocator<AuthRepository>()),
+    )
+    ..registerFactory<TaskBloc>(
+      () => TaskBloc(
+        taskRepository: serviceLocator<TaskRepository>(),
+        localTaskRepository: serviceLocator<LocalTaskRepository>(),
+        syncService: serviceLocator<SyncService>(),
+      ),
+    );
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:task_manager/blocs/auth/auth_bloc.dart';
+import 'package:task_manager/blocs/auth/auth_state.dart';
 import '../../blocs/tasks/task_bloc.dart';
 import '../../blocs/tasks/task_event.dart';
 import '../../blocs/tasks/task_state.dart';
@@ -17,7 +19,10 @@ class _TaskListPageState extends State<TaskListPage> {
   @override
   void initState() {
     super.initState();
-    context.read<TaskBloc>().add(LoadTasks());
+    final userState = context.read<AuthBloc>().state;
+    if (userState is Authenticated) {
+      context.read<TaskBloc>().add(LoadTasks(userState.uid));
+    }
   }
 
   @override
@@ -49,15 +54,17 @@ class _TaskListPageState extends State<TaskListPage> {
                 subtitle: Text(t.description),
                 trailing: Checkbox(
                   value: t.isCompleted,
-                  onChanged: (val) => context.read<TaskBloc>().add(
-                    ToggleComplete(t.id, val ?? false),
-                  ),
+                  onChanged:
+                      (val) => context.read<TaskBloc>().add(
+                        ToggleComplete(t.id, val ?? false),
+                      ),
                 ),
-                onTap: () => Navigator.pushNamed(
-                  context,
-                  AppRoutes.taskDetail,
-                  arguments: t,
-                ),
+                onTap:
+                    () => Navigator.pushNamed(
+                      context,
+                      AppRoutes.taskDetail,
+                      arguments: t,
+                    ),
               );
             },
           );
