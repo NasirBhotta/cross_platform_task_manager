@@ -6,8 +6,7 @@ class Validators {
 
   static String? email(String? value) {
     if (value == null || value.trim().isEmpty) return 'Email required';
-    final regex = RegExp(r'^.+@.+\..+
-');
+    final regex = RegExp(r'^.+@.+\..+$');
     if (!regex.hasMatch(value)) return 'Invalid email';
     return null;
   }

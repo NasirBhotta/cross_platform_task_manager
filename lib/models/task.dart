@@ -14,7 +14,18 @@ class Task {
   final List<Attachment> attachments;
   final DateTime? reminderAt;
 
-  Task({ required this.id, required this.title, required this.description, required this.createdAt, this.dueDate, this.isCompleted = false, this.priority = 2, this.labels = const [], this.attachments = const [], this.reminderAt });
+  Task({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.createdAt,
+    this.dueDate,
+    this.isCompleted = false,
+    this.priority = 2,
+    this.labels = const [],
+    this.attachments = const [],
+    this.reminderAt,
+  });
 }
 
 class TaskModel extends Equatable {
@@ -99,32 +110,40 @@ class TaskModel extends Equatable {
       title: map['title'] as String,
       description: map['description'] as String,
       createdAt: DateTime.parse(map['createdAt'] as String),
-      dueDate: map['dueDate'] != null ? DateTime.parse(map['dueDate'] as String) : null,
+      dueDate: map['dueDate'] != null
+          ? DateTime.parse(map['dueDate'] as String)
+          : null,
       isCompleted: map['isCompleted'] as bool? ?? false,
       priority: map['priority'] as int? ?? 2,
-      labels: (map['labels'] as List<dynamic>? ?? const []).map((e) => e as String).toList(),
+      labels: (map['labels'] as List<dynamic>? ?? const [])
+          .map((e) => e as String)
+          .toList(),
       attachments: (map['attachments'] as List<dynamic>? ?? const [])
           .map((e) => Attachment.fromMap(Map<String, dynamic>.from(e as Map)))
           .toList(),
-      reminderAt: map['reminderAt'] != null ? DateTime.parse(map['reminderAt'] as String) : null,
-      updatedAt: map['updatedAt'] != null ? DateTime.parse(map['updatedAt'] as String) : null,
+      reminderAt: map['reminderAt'] != null
+          ? DateTime.parse(map['reminderAt'] as String)
+          : null,
+      updatedAt: map['updatedAt'] != null
+          ? DateTime.parse(map['updatedAt'] as String)
+          : null,
       isDeleted: map['isDeleted'] as bool? ?? false,
     );
   }
 
   @override
   List<Object?> get props => [
-        id,
-        title,
-        description,
-        createdAt,
-        dueDate,
-        isCompleted,
-        priority,
-        labels,
-        attachments,
-        reminderAt,
-        updatedAt,
-        isDeleted,
-      ];
+    id,
+    title,
+    description,
+    createdAt,
+    dueDate,
+    isCompleted,
+    priority,
+    labels,
+    attachments,
+    reminderAt,
+    updatedAt,
+    isDeleted,
+  ];
 }

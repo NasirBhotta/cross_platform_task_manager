@@ -6,13 +6,23 @@ import '../repositories/task_repository.dart';
 class SyncService {
   final LocalTaskRepository localRepo;
   final TaskRepository remoteRepo;
-  StreamSubscription? _connSub;
+  StreamSubscription<List<ConnectivityResult>>? _connSub;
 
   SyncService({required this.localRepo, required this.remoteRepo});
 
   Future<void> start() async {
-    _connSub = Connectivity().onConnectivityChanged.listen((result) async {
-      final hasNet = result != ConnectivityResult.none;
+    // Run once on start
+    final results = await Connectivity().checkConnectivity();
+    final hasNet =
+        results.isNotEmpty && !results.contains(ConnectivityResult.none);
+    if (hasNet) {
+      await applyQueuedOperations();
+    }
+    // Then listen for changes
+    _connSub = Connectivity().onConnectivityChanged.listen((resultList) async {
+      final hasNet =
+          resultList.isNotEmpty &&
+          !resultList.contains(ConnectivityResult.none);
       if (hasNet) {
         await applyQueuedOperations();
       }

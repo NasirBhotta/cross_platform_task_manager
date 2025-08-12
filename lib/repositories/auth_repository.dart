@@ -1,14 +1,16 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:google_sign_in/google_sign_in.dart';
-import '../services/firebase_service.dart';
-import '../models/user_profile.dart';
 import 'package:get_it/get_it.dart';
+import '../services/firebase_service.dart';
 
 abstract class AuthRepository {
   Stream<User?> authStateChanges();
   Future<User?> currentUser();
   Future<User?> signInWithEmail(String email, String password);
-  Future<User?> signUpWithEmail(String email, String password, {String? displayName});
+  Future<User?> signUpWithEmail(
+    String email,
+    String password, {
+    String? displayName,
+  });
   Future<void> signOut();
   Future<void> resetPassword(String email);
   Future<User?> signInWithGoogle();
@@ -33,7 +35,11 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<User?> signUpWithEmail(String email, String password, {String? displayName}) async {
+  Future<User?> signUpWithEmail(
+    String email,
+    String password, {
+    String? displayName,
+  }) async {
     final cred = await _firebaseService.auth.createUserWithEmailAndPassword(
       email: email,
       password: password,
@@ -56,15 +62,15 @@ class FirebaseAuthRepository implements AuthRepository {
 
   @override
   Future<User?> signInWithGoogle() async {
-    final GoogleSignIn googleSignIn = GoogleSignIn();
-    final account = await googleSignIn.signIn();
-    if (account == null) return null;
-    final auth = await account.authentication;
-    final credential = GoogleAuthProvider.credential(
-      accessToken: auth.accessToken,
-      idToken: auth.idToken,
-    );
-    final result = await _firebaseService.auth.signInWithCredential(credential);
-    return result.user;
+    // This uses FirebaseAuth's Google provider. On mobile, you typically use
+    // the google_sign_in package to obtain credentials. For brevity, we attempt
+    // sign-in via signInWithProvider which works on web and supported platforms.
+    final provider = GoogleAuthProvider();
+    try {
+      final cred = await _firebaseService.auth.signInWithProvider(provider);
+      return cred.user;
+    } catch (_) {
+      rethrow;
+    }
   }
 }

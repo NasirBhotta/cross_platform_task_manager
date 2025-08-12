@@ -29,12 +29,14 @@ class _TaskListPageState extends State<TaskListPage> {
           IconButton(
             icon: const Icon(Icons.settings),
             onPressed: () => Navigator.pushNamed(context, AppRoutes.settings),
-          )
+          ),
         ],
       ),
       body: BlocBuilder<TaskBloc, TaskState>(
         builder: (context, state) {
-          if (state is TaskLoading) return const Center(child: CircularProgressIndicator());
+          if (state is TaskLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
           final tasks = state is TaskLoaded ? state.tasks : <TaskModel>[];
           if (tasks.isEmpty) return const Center(child: Text('No tasks yet'));
           return ListView.separated(
@@ -47,9 +49,15 @@ class _TaskListPageState extends State<TaskListPage> {
                 subtitle: Text(t.description),
                 trailing: Checkbox(
                   value: t.isCompleted,
-                  onChanged: (val) => context.read<TaskBloc>().add(ToggleComplete(t.id, val ?? false)),
+                  onChanged: (val) => context.read<TaskBloc>().add(
+                    ToggleComplete(t.id, val ?? false),
+                  ),
                 ),
-                onTap: () => Navigator.pushNamed(context, AppRoutes.taskDetail, arguments: t),
+                onTap: () => Navigator.pushNamed(
+                  context,
+                  AppRoutes.taskDetail,
+                  arguments: t,
+                ),
               );
             },
           );

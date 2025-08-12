@@ -25,7 +25,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     });
   }
 
-  Future<void> _onCheck(AuthCheckRequested event, Emitter<AuthState> emit) async {
+  Future<void> _onCheck(
+    AuthCheckRequested event,
+    Emitter<AuthState> emit,
+  ) async {
     final user = await authRepository.currentUser();
     if (user == null) {
       emit(Unauthenticated());
@@ -34,10 +37,16 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
-  Future<void> _onEmailSignIn(EmailSignInRequested event, Emitter<AuthState> emit) async {
+  Future<void> _onEmailSignIn(
+    EmailSignInRequested event,
+    Emitter<AuthState> emit,
+  ) async {
     emit(AuthLoading());
     try {
-      final user = await authRepository.signInWithEmail(event.email, event.password);
+      final user = await authRepository.signInWithEmail(
+        event.email,
+        event.password,
+      );
       if (user == null) {
         emit(const AuthFailure('Failed to sign in'));
       } else {
@@ -48,10 +57,17 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
-  Future<void> _onEmailSignUp(EmailSignUpRequested event, Emitter<AuthState> emit) async {
+  Future<void> _onEmailSignUp(
+    EmailSignUpRequested event,
+    Emitter<AuthState> emit,
+  ) async {
     emit(AuthLoading());
     try {
-      final user = await authRepository.signUpWithEmail(event.email, event.password, displayName: event.displayName);
+      final user = await authRepository.signUpWithEmail(
+        event.email,
+        event.password,
+        displayName: event.displayName,
+      );
       if (user == null) {
         emit(const AuthFailure('Failed to sign up'));
       } else {
@@ -62,7 +78,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
-  Future<void> _onGoogleSignIn(GoogleSignInRequested event, Emitter<AuthState> emit) async {
+  Future<void> _onGoogleSignIn(
+    GoogleSignInRequested event,
+    Emitter<AuthState> emit,
+  ) async {
     emit(AuthLoading());
     try {
       final user = await authRepository.signInWithGoogle();
@@ -76,13 +95,19 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
-  Future<void> _onPasswordReset(PasswordResetRequested event, Emitter<AuthState> emit) async {
+  Future<void> _onPasswordReset(
+    PasswordResetRequested event,
+    Emitter<AuthState> emit,
+  ) async {
     try {
       await authRepository.resetPassword(event.email);
     } catch (_) {}
   }
 
-  Future<void> _onSignOut(SignOutRequested event, Emitter<AuthState> emit) async {
+  Future<void> _onSignOut(
+    SignOutRequested event,
+    Emitter<AuthState> emit,
+  ) async {
     await authRepository.signOut();
     emit(Unauthenticated());
   }

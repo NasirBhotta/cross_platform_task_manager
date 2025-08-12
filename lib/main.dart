@@ -8,8 +8,8 @@ import 'repositories/local_task_repository.dart';
 import 'routes/app_router.dart';
 import 'blocs/auth/auth_bloc.dart';
 import 'blocs/auth/auth_event.dart';
-import 'blocs/auth/auth_state.dart';
 import 'blocs/tasks/task_bloc.dart';
+import 'services/sync_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,8 +29,17 @@ class TaskManagerApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider<AuthBloc>(create: (_) => serviceLocator<AuthBloc>()..add(AuthCheckRequested())),
-        BlocProvider<TaskBloc>(create: (_) => serviceLocator<TaskBloc>()),
+        BlocProvider<AuthBloc>(
+          create: (_) => serviceLocator<AuthBloc>()..add(AuthCheckRequested()),
+        ),
+        BlocProvider<TaskBloc>(
+          create: (_) {
+            final bloc = serviceLocator<TaskBloc>();
+            // start sync service on app start
+            serviceLocator.get<SyncService>().start();
+            return bloc;
+          },
+        ),
       ],
       child: MaterialApp(
         title: 'TaskManager',

@@ -28,7 +28,9 @@ class _LoginPageState extends State<LoginPage> {
             Navigator.pushReplacementNamed(context, AppRoutes.home);
           }
           if (state is AuthFailure) {
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(state.message)));
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(state.message)));
           }
         },
         builder: (context, state) {
@@ -56,26 +58,36 @@ class _LoginPageState extends State<LoginPage> {
                         ? null
                         : () {
                             if (_formKey.currentState!.validate()) {
-                              context.read<AuthBloc>().add(EmailSignInRequested(_emailCtrl.text.trim(), _pwdCtrl.text));
+                              context.read<AuthBloc>().add(
+                                EmailSignInRequested(
+                                  _emailCtrl.text.trim(),
+                                  _pwdCtrl.text,
+                                ),
+                              );
                             }
                           },
-                    child: isLoading ? const CircularProgressIndicator() : const Text('Sign In'),
+                    child: isLoading
+                        ? const CircularProgressIndicator()
+                        : const Text('Sign In'),
                   ),
                   const SizedBox(height: 8),
                   TextButton(
-                    onPressed: () => Navigator.pushNamed(context, AppRoutes.signup),
+                    onPressed: () =>
+                        Navigator.pushNamed(context, AppRoutes.signup),
                     child: const Text('Create account'),
                   ),
                   TextButton(
-                    onPressed: () => Navigator.pushNamed(context, AppRoutes.resetPassword),
+                    onPressed: () =>
+                        Navigator.pushNamed(context, AppRoutes.resetPassword),
                     child: const Text('Forgot password?'),
                   ),
                   const Divider(),
                   OutlinedButton.icon(
                     icon: const Icon(Icons.login),
-                    onPressed: () => context.read<AuthBloc>().add(GoogleSignInRequested()),
+                    onPressed: () =>
+                        context.read<AuthBloc>().add(GoogleSignInRequested()),
                     label: const Text('Sign in with Google'),
-                  )
+                  ),
                 ],
               ),
             ),

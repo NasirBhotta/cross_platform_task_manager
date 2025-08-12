@@ -11,7 +11,9 @@ class TaskTile extends StatelessWidget {
     return ListTile(
       title: Text(task.title),
       subtitle: Text(task.description),
-      trailing: Icon(task.isCompleted ? Icons.check_circle : Icons.radio_button_unchecked),
+      trailing: Icon(
+        task.isCompleted ? Icons.check_circle : Icons.radio_button_unchecked,
+      ),
       onTap: onTap,
     );
   }

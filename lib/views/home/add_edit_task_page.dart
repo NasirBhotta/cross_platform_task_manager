@@ -26,8 +26,14 @@ class _AddEditTaskPageState extends State<AddEditTaskPage> {
           key: _formKey,
           child: Column(
             children: [
-              TextFormField(controller: _titleCtrl, decoration: const InputDecoration(labelText: 'Title')),
-              TextFormField(controller: _descCtrl, decoration: const InputDecoration(labelText: 'Description')),
+              TextFormField(
+                controller: _titleCtrl,
+                decoration: const InputDecoration(labelText: 'Title'),
+              ),
+              TextFormField(
+                controller: _descCtrl,
+                decoration: const InputDecoration(labelText: 'Description'),
+              ),
               const SizedBox(height: 16),
               ElevatedButton(
                 onPressed: () {
@@ -43,7 +49,7 @@ class _AddEditTaskPageState extends State<AddEditTaskPage> {
                   }
                 },
                 child: const Text('Save'),
-              )
+              ),
             ],
           ),
         ),

@@ -8,7 +8,10 @@ class StorageService {
 
   Future<String> uploadFile({required File file, required String path}) async {
     final ref = _firebase.storage.ref().child(path);
-    await ref.putFile(file, SettableMetadata(contentType: _detectMimeType(file.path)));
+    await ref.putFile(
+      file,
+      SettableMetadata(contentType: _detectMimeType(file.path)),
+    );
     return await ref.getDownloadURL();
   }
 

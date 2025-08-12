@@ -11,7 +11,10 @@ class SettingsPage extends StatelessWidget {
         children: const [
           ListTile(title: Text('Theme'), subtitle: Text('Light/Dark/System')),
           ListTile(title: Text('Notifications'), subtitle: Text('On/Off')),
-          ListTile(title: Text('Language'), subtitle: Text('English')), // i18n stub
+          ListTile(
+            title: Text('Language'),
+            subtitle: Text('English'),
+          ), // i18n stub
         ],
       ),
     );

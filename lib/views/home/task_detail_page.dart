@@ -6,7 +6,8 @@ class TaskDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final TaskModel task = ModalRoute.of(context)!.settings.arguments as TaskModel;
+    final TaskModel task =
+        ModalRoute.of(context)!.settings.arguments as TaskModel;
     return Scaffold(
       appBar: AppBar(title: const Text('Task Detail')),
       body: Padding(

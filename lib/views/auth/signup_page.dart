@@ -34,19 +34,39 @@ class _SignupPageState extends State<SignupPage> {
               key: _formKey,
               child: Column(
                 children: [
-                  TextFormField(controller: _nameCtrl, decoration: const InputDecoration(labelText: 'Name')),
-                  TextFormField(controller: _emailCtrl, decoration: const InputDecoration(labelText: 'Email'), validator: Validators.email),
-                  TextFormField(controller: _pwdCtrl, decoration: const InputDecoration(labelText: 'Password'), obscureText: true, validator: (v) => Validators.minLength(v, 6)),
+                  TextFormField(
+                    controller: _nameCtrl,
+                    decoration: const InputDecoration(labelText: 'Name'),
+                  ),
+                  TextFormField(
+                    controller: _emailCtrl,
+                    decoration: const InputDecoration(labelText: 'Email'),
+                    validator: Validators.email,
+                  ),
+                  TextFormField(
+                    controller: _pwdCtrl,
+                    decoration: const InputDecoration(labelText: 'Password'),
+                    obscureText: true,
+                    validator: (v) => Validators.minLength(v, 6),
+                  ),
                   const SizedBox(height: 16),
                   ElevatedButton(
                     onPressed: isLoading
                         ? null
                         : () {
                             if (_formKey.currentState!.validate()) {
-                              context.read<AuthBloc>().add(EmailSignUpRequested(_emailCtrl.text.trim(), _pwdCtrl.text, displayName: _nameCtrl.text.trim()));
+                              context.read<AuthBloc>().add(
+                                EmailSignUpRequested(
+                                  _emailCtrl.text.trim(),
+                                  _pwdCtrl.text,
+                                  displayName: _nameCtrl.text.trim(),
+                                ),
+                              );
                             }
                           },
-                    child: isLoading ? const CircularProgressIndicator() : const Text('Create account'),
+                    child: isLoading
+                        ? const CircularProgressIndicator()
+                        : const Text('Create account'),
                   ),
                 ],
               ),

@@ -23,19 +23,31 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
         padding: const EdgeInsets.all(16.0),
         child: Form(
           key: _formKey,
-          child: Column(children: [
-            TextFormField(controller: _emailCtrl, decoration: const InputDecoration(labelText: 'Email'), validator: Validators.email),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: () {
-                if (_formKey.currentState!.validate()) {
-                  context.read<AuthBloc>().add(PasswordResetRequested(_emailCtrl.text.trim()));
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Reset link sent if email exists')));
-                }
-              },
-              child: const Text('Send reset link'),
-            )
-          ]),
+          child: Column(
+            children: [
+              TextFormField(
+                controller: _emailCtrl,
+                decoration: const InputDecoration(labelText: 'Email'),
+                validator: Validators.email,
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () {
+                  if (_formKey.currentState!.validate()) {
+                    context.read<AuthBloc>().add(
+                      PasswordResetRequested(_emailCtrl.text.trim()),
+                    );
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Reset link sent if email exists'),
+                      ),
+                    );
+                  }
+                },
+                child: const Text('Send reset link'),
+              ),
+            ],
+          ),
         ),
       ),
     );
