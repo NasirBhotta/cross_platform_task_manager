@@ -1,16 +1,53 @@
-# task_manager
+# TaskManager
 
-A new Flutter project.
+Cross-platform Flutter app (Android + iOS) with Firebase backend. Offline-first tasks with real-time sync, push notifications, and media attachments.
 
-## Getting Started
+## Setup
+- Flutter stable (3.32+). Install and run `flutter doctor`.
+- Create Firebase project. Enable Auth (Email/Password, Google), Firestore, Storage, Messaging, Analytics, Crashlytics.
+- Android: place `android/app/google-services.json`.
+- iOS: add `ios/Runner/GoogleService-Info.plist`.
+- Apply Firestore rules from `firestore.rules`.
 
-This project is a starting point for a Flutter application.
+## Run
+```
+flutter pub get
+flutter run
+```
 
-A few resources to get you started if this is your first Flutter project:
+## Build
+- Android release: `flutter build apk --release`
+- iOS release: `flutter build ipa` (configure signing)
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+## Architecture
+- MVVM + BLoC
+- `lib/models`, `lib/repositories`, `lib/services`, `lib/blocs`, `lib/viewmodels`, `lib/views`, `lib/di`, `lib/utils`, `lib/routes`
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Firebase setup
+See `firebase-setup.md` for step-by-step details.
+
+## CI/CD
+See `.github/workflows/ci.yml`. Provide `FIREBASE_TOKEN` and Apple signing secrets for distribution.
+
+## Tests
+```
+flutter test
+```
+
+## Extra: sample Task snippet
+```
+class Task {
+  final String id;
+  final String title;
+  final String description;
+  final DateTime createdAt;
+  final DateTime? dueDate;
+  final bool isCompleted;
+  final int priority;
+  final List<String> labels;
+  final List<Attachment> attachments;
+  final DateTime? reminderAt;
+
+  Task({ required this.id, required this.title, required this.description, required this.createdAt, this.dueDate, this.isCompleted = false, this.priority = 2, this.labels = const [], this.attachments = const [], this.reminderAt });
+}
+```
