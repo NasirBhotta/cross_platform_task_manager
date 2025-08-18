@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get_it/get_it.dart';
 import '../models/task.dart';
 import '../services/firebase_service.dart';
@@ -9,57 +10,68 @@ abstract class TaskRepository {
   Future<void> addTask(TaskModel task, String uid);
   Future<void> updateTask(TaskModel task, String uid);
   Future<void> deleteTask(String taskId, String uid);
+  Future<void> clearAllTasks(String uid);
 }
 
 class FirebaseTaskRepository implements TaskRepository {
   final FirebaseService _firebase = GetIt.instance<FirebaseService>();
 
-  CollectionReference<Map<String, dynamic>> _taskCollection(String uid) =>
-      _firebase.firestore.collection('users').doc(uid).collection('tasks');
+  CollectionReference<Map<String, dynamic>> _taskCollection(String uid) {
+    print('******************** USER ID : $uid ************************');
+    final currentUser = FirebaseAuth.instance.currentUser;
+    print(
+      '***************** current user is ${currentUser?.uid} ******************',
+    );
+    return _firebase.firestore.collection('users').doc(uid).collection('tasks');
+  }
 
   @override
   Stream<List<TaskModel>> watchTasks(String uid) {
     if (uid.isEmpty) {
       return const Stream.empty();
     }
-    return _taskCollection(uid)
-        .where('isDeleted', isEqualTo: false)
-        .orderBy('updatedAt', descending: true)
-        .snapshots()
-        .map(
-          (snap) =>
-              snap.docs.map((d) {
-                final data = d.data();
-                data['id'] = d.id;
-                return TaskModel.fromMap(_fromFirestore(data));
-              }).toList(),
-        );
+    return _taskCollection(
+      uid,
+    ).where('isDeleted', isEqualTo: false).snapshots().map((snap) {
+      for (var doc in snap.docs) {
+        print('Task ID: ${doc.id}, Data: ${doc.data()}');
+      }
+      return snap.docs
+          .map((d) {
+            final data = d.data();
+            return TaskModel.fromMap({...data, 'id': d.id});
+          })
+          .toList()
+          .toList();
+    });
   }
 
   @override
   Future<List<TaskModel>> fetchTasks(String uid) async {
     if (uid.isEmpty) return [];
     final q =
-        await _taskCollection(uid)
-            .where('isDeleted', isEqualTo: false)
-            .orderBy('updatedAt', descending: true)
-            .get();
+        await _taskCollection(uid).where('isDeleted', isEqualTo: false).get();
     return q.docs.map((d) {
       final data = d.data();
-      data['id'] = d.id;
-      return TaskModel.fromMap(_fromFirestore(data));
+      return TaskModel.fromMap({...data, 'id': d.id});
     }).toList();
   }
 
   @override
   Future<void> addTask(TaskModel task, String uid) async {
     if (uid.isEmpty) throw Exception('User not authenticated');
+    if (task.id.isEmpty) throw Exception('Task ID is required');
     final map = _toFirestore(
-      task.copyWith(updatedAt: DateTime.now(), createdAt: DateTime.now()),
+      task.copyWith(
+        updatedAt: DateTime.now(),
+        createdAt: DateTime.now(),
+        isCompleted: task.isCompleted,
+      ),
     );
-    // Remove the id from the map since Firestore will generate it
-    map.remove('id');
-    await _taskCollection(uid).add(map);
+
+    print('******************** map is ${map.toString()} ********************');
+
+    await _taskCollection(uid).doc(task.id).set(map);
   }
 
   @override
@@ -67,8 +79,9 @@ class FirebaseTaskRepository implements TaskRepository {
     if (uid.isEmpty) throw Exception('User not authenticated');
     if (task.id.isEmpty) throw Exception('Task ID is required for update');
 
-    final map = _toFirestore(task.copyWith(updatedAt: DateTime.now()));
-    map.remove('id'); // Remove id from the data to be stored
+    final map = _toFirestore(
+      task.copyWith(updatedAt: DateTime.now(), isCompleted: task.isCompleted),
+    );
     await _taskCollection(uid).doc(task.id).set(map, SetOptions(merge: true));
   }
 
@@ -85,6 +98,7 @@ class FirebaseTaskRepository implements TaskRepository {
 
   Map<String, dynamic> _toFirestore(TaskModel task) {
     final map = task.toMap();
+    map.remove('id');
     // Ensure all DateTime fields are properly converted to ISO strings
     if (map['createdAt'] is DateTime) {
       map['createdAt'] = (map['createdAt'] as DateTime).toIso8601String();
@@ -101,7 +115,17 @@ class FirebaseTaskRepository implements TaskRepository {
     return map;
   }
 
-  Map<String, dynamic> _fromFirestore(Map<String, dynamic> map) {
-    return map;
+  @override
+  Future<void> clearAllTasks(String uid) async {
+    if (uid.isEmpty) throw Exception('User not authenticated');
+
+    final snapshot = await _taskCollection(uid).get();
+    final batch = _firebase.firestore.batch();
+
+    for (final doc in snapshot.docs) {
+      batch.delete(doc.reference);
+    }
+
+    await batch.commit();
   }
 }

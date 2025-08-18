@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart';
+
 class TaskModel {
   final String id;
   final String title;
@@ -111,6 +113,12 @@ class TaskModel {
     if (value is String) {
       return value.toLowerCase() == 'true';
     }
+    if (value is num) {
+      return value != 0; // treat 1 as true, 0 as false
+    }
+    debugPrint(
+      '⚠️ Unexpected bool type for key $key: $value (${value.runtimeType})',
+    );
     return defaultValue;
   }
 

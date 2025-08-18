@@ -28,9 +28,10 @@ class UserProfile extends Equatable {
     displayName: map['displayName'] as String?,
     email: map['email'] as String?,
     photoURL: map['photoURL'] as String?,
-    createdAt: map['createdAt'] != null
-        ? DateTime.parse(map['createdAt'] as String)
-        : null,
+    createdAt:
+        map['createdAt'] != null
+            ? DateTime.parse(map['createdAt'] as String)
+            : null,
   );
 
   @override

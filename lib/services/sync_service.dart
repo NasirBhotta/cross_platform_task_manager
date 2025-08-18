@@ -135,7 +135,9 @@ class SyncService {
 
       // Get queued operations for the user
       final operations = localRepo.getQueuedOperations(userId);
-
+      print(
+        'queued operations are ********** ${operations.map((op) => "${op.task.id} and ${op.task.isCompleted}").toList()}',
+      );
       if (operations.isEmpty) {
         _isSyncing = false;
         const result = SyncResult(
@@ -148,7 +150,6 @@ class SyncService {
 
       int processed = 0;
       int failed = 0;
-      final List<String> failedOperationIds = [];
 
       // Process operations in order
       for (final op in operations) {
@@ -157,10 +158,9 @@ class SyncService {
           processed++;
 
           // Remove successful operation from queue
-          await localRepo.removeOperation(op.operationId!, userId);
+          await localRepo.removeOperation(op.operationId, userId);
         } catch (e) {
           failed++;
-          failedOperationIds.add(op.operationId!);
           print('Failed to sync operation ${op.operationId}: $e');
 
           // For critical errors, stop processing
@@ -200,6 +200,9 @@ class SyncService {
   Future<void> _processOperation(OfflineOperation op, String userId) async {
     switch (op.type) {
       case OfflineOpType.add:
+        print(
+          'task added into remote repo ******************************* ${op.task}',
+        );
         await remoteRepo.addTask(op.task, userId);
         break;
       case OfflineOpType.update:
@@ -220,51 +223,5 @@ class SyncService {
       );
     }
     return await applyQueuedOperations(_currentUserId!);
-  }
-
-  // Check if sync is needed for a user
-  bool hasPendingOperations(String userId) {
-    if (userId.isEmpty) return false;
-    return localRepo.getPendingOperationsCount(userId) > 0;
-  }
-
-  // Get sync statistics for a user
-  Map<String, dynamic> getSyncStats(String userId) {
-    if (userId.isEmpty) {
-      return {
-        'pendingOperations': 0,
-        'isSyncing': false,
-        'lastSyncStatus': 'unknown',
-      };
-    }
-
-    return {
-      'pendingOperations': localRepo.getPendingOperationsCount(userId),
-      'isSyncing': _isSyncing,
-      'lastSyncStatus': _isSyncing ? 'syncing' : 'idle',
-    };
-  }
-
-  // Retry failed operations for a user
-  Future<SyncResult> retryFailedOperations(String userId) async {
-    if (userId.isEmpty) {
-      return const SyncResult(
-        status: SyncStatus.failed,
-        message: 'User ID is required',
-      );
-    }
-
-    // This will retry all queued operations
-    return await applyQueuedOperations(userId);
-  }
-
-  // Clear all pending operations for a user (use with caution)
-  Future<void> clearPendingOperations(String userId) async {
-    if (userId.isEmpty) return;
-
-    final operations = localRepo.getQueuedOperations(userId);
-    for (final op in operations) {
-      await localRepo.removeOperation(op.operationId!, userId);
-    }
   }
 }

@@ -28,9 +28,15 @@ Route<dynamic>? onGenerateRoute(RouteSettings settings) {
     case AppRoutes.home:
       return MaterialPageRoute(builder: (_) => const TaskListPage());
     case AppRoutes.addEditTask:
-      return MaterialPageRoute(builder: (_) => const AddEditTaskPage());
+      return MaterialPageRoute(
+        builder: (_) => const AddEditTaskPage(),
+        settings: settings,
+      );
     case AppRoutes.taskDetail:
-      return MaterialPageRoute(builder: (_) => const TaskDetailPage());
+      return MaterialPageRoute(
+        builder: (_) => const TaskDetailPage(),
+        settings: settings,
+      );
     case AppRoutes.settings:
       return MaterialPageRoute(builder: (_) => const SettingsPage());
   }

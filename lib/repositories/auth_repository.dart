@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get_it/get_it.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../services/firebase_service.dart';
 
@@ -63,14 +64,23 @@ class FirebaseAuthRepository implements AuthRepository {
 
   @override
   Future<User?> signInWithGoogle() async {
-    // This uses FirebaseAuth's Google provider. On mobile, you typically use
-    // the google_sign_in package to obtain credentials. For brevity, we attempt
-    // sign-in via signInWithProvider which works on web and supported platforms.
-    final provider = GoogleAuthProvider();
     try {
-      final cred = await _firebaseService.auth.signInWithProvider(provider);
-      return cred.user;
-    } catch (_) {
+      final GoogleSignIn googleSignIn = GoogleSignIn();
+      final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
+      if (googleUser == null) return null;
+
+      final GoogleSignInAuthentication googleAuth =
+          await googleUser.authentication;
+      final credential = GoogleAuthProvider.credential(
+        accessToken: googleAuth.accessToken,
+        idToken: googleAuth.idToken,
+      );
+
+      final userCredential = await _firebaseService.auth.signInWithCredential(
+        credential,
+      );
+      return userCredential.user;
+    } catch (e) {
       rethrow;
     }
   }

@@ -16,6 +16,11 @@ class LoadTasks extends TaskEvent {
   List<Object?> get props => [uid];
 }
 
+class ClearData extends TaskEvent {
+  final String? uid;
+  const ClearData(this.uid);
+}
+
 class AddTask extends TaskEvent {
   final TaskModel task;
   const AddTask(this.task);
@@ -63,32 +68,13 @@ class ClearTasks extends TaskEvent {
   List<Object?> get props => [];
 }
 
-// New events for enhanced functionality
-class RefreshTasks extends TaskEvent {
-  final String uid;
-  const RefreshTasks(this.uid);
+/// New event: dispatched when remote repo emits an updated tasks list.
+/// The TaskBloc will handle this event inside a proper event handler
+/// so it's safe to call emit(...) there.
+class RemoteTasksReceived extends TaskEvent {
+  final List<TaskModel> tasks;
+  const RemoteTasksReceived(this.tasks);
 
   @override
-  List<Object?> get props => [uid];
+  List<Object?> get props => [tasks];
 }
-
-class SearchTasks extends TaskEvent {
-  final String query;
-  final String uid;
-  const SearchTasks(this.query, this.uid);
-
-  @override
-  List<Object?> get props => [query, uid];
-}
-
-class FilterTasks extends TaskEvent {
-  final TaskFilter filter;
-  final String uid;
-  const FilterTasks(this.filter, this.uid);
-
-  @override
-  List<Object?> get props => [filter, uid];
-}
-
-// Task filtering options
-enum TaskFilter { all, completed, pending, today, overdue, highPriority }

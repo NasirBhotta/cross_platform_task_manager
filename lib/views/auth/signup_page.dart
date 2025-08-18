@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:task_manager/routes/app_router.dart';
-
 import '../../blocs/auth/auth_bloc.dart';
 import '../../blocs/auth/auth_event.dart';
 import '../../blocs/auth/auth_state.dart';
 import '../../utils/validators.dart';
+import '../../routes/app_router.dart';
 
 class SignupPage extends StatefulWidget {
   const SignupPage({super.key});

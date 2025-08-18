@@ -3,35 +3,83 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../blocs/tasks/task_bloc.dart';
 import '../../blocs/tasks/task_event.dart';
 import '../../blocs/tasks/task_state.dart';
-import '../../blocs/auth/auth_bloc.dart';
-import '../../blocs/auth/auth_state.dart';
 import '../../models/task.dart';
 import '../../routes/app_router.dart';
 
-class TaskDetailPage extends StatelessWidget {
+class TaskDetailPage extends StatefulWidget {
   const TaskDetailPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final TaskModel? task =
-        ModalRoute.of(context)?.settings.arguments as TaskModel?;
+  State<TaskDetailPage> createState() => _TaskDetailPageState();
+}
 
-    // Handle null task
-    if (task == null) {
+class _TaskDetailPageState extends State<TaskDetailPage> {
+  TaskModel? _task;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    // Get route information for debugging
+    final route = ModalRoute.of(context);
+    final arguments = route?.settings.arguments;
+
+    print('TaskDetailPage - Route: ${route?.settings.name}');
+    print('TaskDetailPage - Arguments type: ${arguments.runtimeType}');
+    print('TaskDetailPage - Arguments: $arguments');
+
+    if (arguments == null) {
+      print('TaskDetailPage - ERROR: Arguments are null');
+      return;
+    }
+
+    if (arguments is TaskModel) {
+      setState(() {
+        _task = arguments;
+      });
+      print('TaskDetailPage - SUCCESS: Task loaded from arguments');
+      print('TaskDetailPage - Task ID: ${_task?.id}');
+      print('TaskDetailPage - Task Title: ${_task?.title}');
+    } else {
+      print('TaskDetailPage - ERROR: Arguments are not TaskModel');
+      print('TaskDetailPage - Actual type: ${arguments.runtimeType}');
+
+      // Try to handle if it's a Map (common serialization issue)
+      if (arguments is Map) {
+        print('TaskDetailPage - Arguments as Map: $arguments');
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // If task is still null, show error state
+    if (_task == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Task Detail')),
-        body: const Center(child: Text('Task not found')),
+        body: const Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.error_outline, size: 64, color: Colors.red),
+              SizedBox(height: 16),
+              Text('Task not found'),
+              SizedBox(height: 8),
+              Text('Please go back and try again.'),
+            ],
+          ),
+        ),
       );
     }
 
     return BlocBuilder<TaskBloc, TaskState>(
       builder: (context, taskState) {
         // Get the current version of the task from state if available
-        TaskModel currentTask = task;
+        TaskModel currentTask = _task!;
         if (taskState is TaskLoaded) {
           final updatedTask = taskState.tasks.firstWhere(
-            (t) => t.id == task.id,
-            orElse: () => task,
+            (t) => t.id == _task!.id,
+            orElse: () => _task!,
           );
           currentTask = updatedTask;
         }
@@ -117,6 +165,15 @@ class TaskDetailPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(_formatDate(currentTask.dueDate!)),
+                    const SizedBox(height: 16),
+                  ],
+                  if (currentTask.reminderAt != null) ...[
+                    Text(
+                      'Reminder',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(_formatDate(currentTask.reminderAt!)),
                     const SizedBox(height: 16),
                   ],
                   Text(

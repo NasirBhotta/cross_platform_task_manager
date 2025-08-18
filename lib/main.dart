@@ -1,50 +1,35 @@
-// lib/main.dart
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:get_it/get_it.dart';
+import 'package:task_manager/blocs/auth/auth_bloc.dart';
+import 'package:task_manager/blocs/auth/auth_event.dart';
+import 'package:task_manager/blocs/auth/auth_state.dart';
+import 'package:task_manager/blocs/tasks/task_bloc.dart';
+import 'package:task_manager/blocs/tasks/task_event.dart';
+import 'package:task_manager/di/service_locator.dart';
+import 'package:task_manager/repositories/local_task_repository.dart';
+import 'package:task_manager/routes/app_router.dart';
+import 'package:task_manager/services/notification_service.dart';
+import 'package:task_manager/services/sync_service.dart';
 
-import 'routes/app_router.dart';
-import 'blocs/auth/auth_bloc.dart';
-import 'blocs/auth/auth_state.dart';
-import 'blocs/tasks/task_bloc.dart';
-import 'repositories/task_repository.dart';
-import 'repositories/local_task_repository.dart';
-import 'services/sync_service.dart';
-import 'services/firebase_service.dart';
+import 'package:task_manager/views/auth/login_page.dart';
+import 'package:task_manager/views/home/task_list_page.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // Initialize Firebase
   await Firebase.initializeApp();
+  await LocalTaskRepository().init();
+  // Setup dependency injection and await initialization
+  await setupServiceLocator();
 
-  // Setup dependency injection
-  await _setupDependencies();
+  // Initialize NotificationService and SyncService
+  await GetIt.instance<NotificationService>().initialize();
+  await GetIt.instance<SyncService>().start();
 
   runApp(const TaskManagerApp());
-}
-
-Future<void> _setupDependencies() async {
-  final getIt = GetIt.instance;
-
-  // Register Firebase Service
-  getIt.registerLazySingleton<FirebaseService>(() => FirebaseService());
-
-  // Register Local Repository
-  getIt.registerLazySingleton<LocalTaskRepository>(() => LocalTaskRepository());
-  await getIt<LocalTaskRepository>().init();
-
-  // Register Remote Repository
-  getIt.registerLazySingleton<TaskRepository>(() => FirebaseTaskRepository());
-
-  // Register Sync Service
-  getIt.registerLazySingleton<SyncService>(
-    () => SyncService(
-      remoteRepository: getIt<TaskRepository>(),
-      localRepository: getIt<LocalTaskRepository>(),
-    ),
-  );
 }
 
 class TaskManagerApp extends StatelessWidget {
@@ -55,16 +40,11 @@ class TaskManagerApp extends StatelessWidget {
     return MultiBlocProvider(
       providers: [
         BlocProvider<AuthBloc>(
-          create: (context) => AuthBloc()..add(CheckAuthStatus()),
-        ),
-        BlocProvider<TaskBloc>(
           create:
-              (context) => TaskBloc(
-                taskRepository: GetIt.instance<TaskRepository>(),
-                localTaskRepository: GetIt.instance<LocalTaskRepository>(),
-                syncService: GetIt.instance<SyncService>(),
-              ),
+              (context) =>
+                  GetIt.instance<AuthBloc>()..add(AuthCheckRequested()),
         ),
+        BlocProvider<TaskBloc>(create: (context) => GetIt.instance<TaskBloc>()),
       ],
       child: MaterialApp(
         title: 'Task Manager',
@@ -94,7 +74,8 @@ class TaskManagerApp extends StatelessWidget {
             ),
           ),
         ),
-        onGenerateRoute: AppRouter.generateRoute,
+        onGenerateRoute: onGenerateRoute,
+        initialRoute: AppRoutes.login,
         home: const AuthWrapper(),
         debugShowCheckedModeBanner: false,
       ),
@@ -116,18 +97,23 @@ class AuthWrapper extends StatelessWidget {
         }
 
         if (state is Authenticated) {
-          // Start periodic sync for authenticated user
-          GetIt.instance<SyncService>().startPeriodicSync(state.uid);
+          // Load tasks for the authenticated user
+          context.read<TaskBloc>().add(LoadTasks(state.uid));
+
+          // Set SyncService user and trigger sync
+          final syncService =
+              GetIt.instance<SyncService>()
+                ..setCurrentUser(state.uid)
+                ..forceSyncCurrentUser();
+
           return const TaskListPage();
         }
 
+        // Clear sync user and tasks when unauthenticated
+        GetIt.instance<SyncService>().clearCurrentUser();
+        context.read<TaskBloc>().add(const ClearTasks());
         return const LoginPage();
       },
     );
   }
 }
-
-// You'll also need these additional imports in your respective files:
-// import '../pages/tasks/task_list_page.dart';
-// import '../pages/auth/login_page.dart';
-// import '../blocs/auth/auth_event.dart';
