@@ -90,4 +90,5 @@ class DefaultFirebaseOptions {
     storageBucket: 'eventify-c1bae.firebasestorage.app',
     measurementId: 'G-81QXZRBCJ6',
   );
+
 }

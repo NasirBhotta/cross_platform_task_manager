@@ -1,45 +1,14 @@
-import 'package:equatable/equatable.dart';
-import 'attachment.dart';
-
-// Extra: sample snippet for Task model (generate exactly)
-class Task {
+class TaskModel {
   final String id;
   final String title;
   final String description;
   final DateTime createdAt;
-  final DateTime? dueDate;
-  final bool isCompleted;
-  final int priority;
-  final List<String> labels;
-  final List<Attachment> attachments;
-  final DateTime? reminderAt;
-
-  Task({
-    required this.id,
-    required this.title,
-    required this.description,
-    required this.createdAt,
-    this.dueDate,
-    this.isCompleted = false,
-    this.priority = 2,
-    this.labels = const [],
-    this.attachments = const [],
-    this.reminderAt,
-  });
-}
-
-class TaskModel extends Equatable {
-  final String id;
-  final String title;
-  final String description;
-  final DateTime createdAt;
-  final DateTime? dueDate;
-  final bool isCompleted;
-  final int priority;
-  final List<String> labels;
-  final List<Attachment> attachments;
-  final DateTime? reminderAt;
   final DateTime? updatedAt;
+  final DateTime? dueDate;
+  final DateTime? reminderAt;
+  final bool isCompleted;
+  final int priority;
+  final List<String> labels;
   final bool isDeleted;
 
   const TaskModel({
@@ -47,13 +16,12 @@ class TaskModel extends Equatable {
     required this.title,
     required this.description,
     required this.createdAt,
-    this.dueDate,
-    this.isCompleted = false,
-    this.priority = 2,
-    this.labels = const [],
-    this.attachments = const [],
-    this.reminderAt,
     this.updatedAt,
+    this.dueDate,
+    this.reminderAt,
+    this.isCompleted = false,
+    this.priority = 1,
+    this.labels = const [],
     this.isDeleted = false,
   });
 
@@ -62,13 +30,12 @@ class TaskModel extends Equatable {
     String? title,
     String? description,
     DateTime? createdAt,
+    DateTime? updatedAt,
     DateTime? dueDate,
+    DateTime? reminderAt,
     bool? isCompleted,
     int? priority,
     List<String>? labels,
-    List<Attachment>? attachments,
-    DateTime? reminderAt,
-    DateTime? updatedAt,
     bool? isDeleted,
   }) {
     return TaskModel(
@@ -76,13 +43,12 @@ class TaskModel extends Equatable {
       title: title ?? this.title,
       description: description ?? this.description,
       createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       dueDate: dueDate ?? this.dueDate,
+      reminderAt: reminderAt ?? this.reminderAt,
       isCompleted: isCompleted ?? this.isCompleted,
       priority: priority ?? this.priority,
-      labels: labels ?? this.labels,
-      attachments: attachments ?? this.attachments,
-      reminderAt: reminderAt ?? this.reminderAt,
-      updatedAt: updatedAt ?? this.updatedAt,
+      labels: labels ?? List.from(this.labels),
       isDeleted: isDeleted ?? this.isDeleted,
     );
   }
@@ -93,57 +59,119 @@ class TaskModel extends Equatable {
       'title': title,
       'description': description,
       'createdAt': createdAt.toIso8601String(),
+      'updatedAt': updatedAt?.toIso8601String(),
       'dueDate': dueDate?.toIso8601String(),
+      'reminderAt': reminderAt?.toIso8601String(),
       'isCompleted': isCompleted,
       'priority': priority,
       'labels': labels,
-      'attachments': attachments.map((a) => a.toMap()).toList(),
-      'reminderAt': reminderAt?.toIso8601String(),
-      'updatedAt': updatedAt?.toIso8601String(),
       'isDeleted': isDeleted,
     };
   }
 
   factory TaskModel.fromMap(Map<String, dynamic> map) {
-    return TaskModel(
-      id: map['id'] as String,
-      title: map['title'] as String,
-      description: map['description'] as String,
-      createdAt: DateTime.parse(map['createdAt'] as String),
-      dueDate: map['dueDate'] != null
-          ? DateTime.parse(map['dueDate'] as String)
-          : null,
-      isCompleted: map['isCompleted'] as bool? ?? false,
-      priority: map['priority'] as int? ?? 2,
-      labels: (map['labels'] as List<dynamic>? ?? const [])
-          .map((e) => e as String)
-          .toList(),
-      attachments: (map['attachments'] as List<dynamic>? ?? const [])
-          .map((e) => Attachment.fromMap(Map<String, dynamic>.from(e as Map)))
-          .toList(),
-      reminderAt: map['reminderAt'] != null
-          ? DateTime.parse(map['reminderAt'] as String)
-          : null,
-      updatedAt: map['updatedAt'] != null
-          ? DateTime.parse(map['updatedAt'] as String)
-          : null,
-      isDeleted: map['isDeleted'] as bool? ?? false,
-    );
+    try {
+      return TaskModel(
+        id: _getString(map, 'id'),
+        title: _getString(map, 'title'),
+        description: _getString(map, 'description'),
+        createdAt: _getDateTime(map, 'createdAt') ?? DateTime.now(),
+        updatedAt: _getDateTime(map, 'updatedAt'),
+        dueDate: _getDateTime(map, 'dueDate'),
+        reminderAt: _getDateTime(map, 'reminderAt'),
+        isCompleted: _getBool(map, 'isCompleted'),
+        priority: _getInt(map, 'priority', 1),
+        labels: _getStringList(map, 'labels'),
+        isDeleted: _getBool(map, 'isDeleted'),
+      );
+    } catch (e) {
+      throw FormatException('Error parsing TaskModel from map: $e');
+    }
+  }
+
+  // Helper methods for safe type conversion
+  static String _getString(
+    Map<String, dynamic> map,
+    String key, [
+    String defaultValue = '',
+  ]) {
+    final value = map[key];
+    if (value == null) return defaultValue;
+    return value.toString();
+  }
+
+  static bool _getBool(
+    Map<String, dynamic> map,
+    String key, [
+    bool defaultValue = false,
+  ]) {
+    final value = map[key];
+    if (value == null) return defaultValue;
+    if (value is bool) return value;
+    if (value is String) {
+      return value.toLowerCase() == 'true';
+    }
+    return defaultValue;
+  }
+
+  static int _getInt(
+    Map<String, dynamic> map,
+    String key, [
+    int defaultValue = 0,
+  ]) {
+    final value = map[key];
+    if (value == null) return defaultValue;
+    if (value is int) return value;
+    if (value is double) return value.round();
+    if (value is String) {
+      return int.tryParse(value) ?? defaultValue;
+    }
+    return defaultValue;
+  }
+
+  static DateTime? _getDateTime(Map<String, dynamic> map, String key) {
+    final value = map[key];
+    if (value == null) return null;
+
+    try {
+      if (value is String && value.isNotEmpty) {
+        return DateTime.parse(value);
+      }
+      if (value is DateTime) {
+        return value;
+      }
+      // Handle Firestore Timestamp if needed
+      if (value.runtimeType.toString().contains('Timestamp')) {
+        return (value as dynamic).toDate() as DateTime;
+      }
+    } catch (e) {
+      print('Error parsing DateTime for key $key: $e');
+    }
+
+    return null;
+  }
+
+  static List<String> _getStringList(Map<String, dynamic> map, String key) {
+    final value = map[key];
+    if (value == null) return [];
+
+    if (value is List) {
+      return value.map((e) => e.toString()).toList();
+    }
+
+    return [];
   }
 
   @override
-  List<Object?> get props => [
-    id,
-    title,
-    description,
-    createdAt,
-    dueDate,
-    isCompleted,
-    priority,
-    labels,
-    attachments,
-    reminderAt,
-    updatedAt,
-    isDeleted,
-  ];
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TaskModel && runtimeType == other.runtimeType && id == other.id;
+
+  @override
+  int get hashCode => id.hashCode;
+
+  @override
+  String toString() {
+    return 'TaskModel{id: $id, title: $title, isCompleted: $isCompleted, createdAt: $createdAt}';
+  }
 }
