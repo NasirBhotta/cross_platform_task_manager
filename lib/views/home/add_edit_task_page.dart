@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
+import 'package:task_manager/routes/app_router.dart';
+import 'package:task_manager/services/notification_service.dart';
 import '../../blocs/tasks/task_bloc.dart';
 import '../../blocs/tasks/task_event.dart';
 import '../../blocs/tasks/task_state.dart';
@@ -16,6 +19,8 @@ class _AddEditTaskPageState extends State<AddEditTaskPage> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
+  final EnhancedNotificationService _notificationService =
+      GetIt.instance<EnhancedNotificationService>();
 
   TaskModel? _editingTask;
   DateTime? _selectedDueDate;
@@ -27,6 +32,7 @@ class _AddEditTaskPageState extends State<AddEditTaskPage> {
 
   bool _isEditing = false;
   bool _isInitialized = false;
+  bool _isLoading = false;
 
   @override
   void didChangeDependencies() {
@@ -80,6 +86,7 @@ class _AddEditTaskPageState extends State<AddEditTaskPage> {
     print('  Title: ${_titleController.text}');
     print('  Description: ${_descriptionController.text}');
     print('  Due date: $_selectedDueDate');
+    print('  Reminder date: $_selectedReminderDate');
     print('  Priority: $_selectedPriority');
     print('  Labels: $_labels');
   }
@@ -98,21 +105,48 @@ class _AddEditTaskPageState extends State<AddEditTaskPage> {
       appBar: AppBar(
         title: Text(_isEditing ? 'Edit Task' : 'Add Task'),
         actions: [
+          if (_isEditing) ...[
+            IconButton(
+              icon: const Icon(Icons.delete),
+              onPressed: _showDeleteDialog,
+              tooltip: 'Delete Task',
+            ),
+          ],
           TextButton(
-            onPressed: _saveTask,
-            child: const Text('Save', style: TextStyle(color: Colors.white)),
+            onPressed:
+                _isLoading
+                    ? null
+                    : () {
+                      Navigator.of(context).pop();
+                      _saveTask();
+                    },
+            child:
+                _isLoading
+                    ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                    : const Text('Save', style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
       body: BlocListener<TaskBloc, TaskState>(
         listener: (context, state) {
           if (state is TaskFailure) {
+            setState(() {
+              _isLoading = false;
+            });
             ScaffoldMessenger.of(
               context,
             ).showSnackBar(SnackBar(content: Text(state.message)));
           } else if (state is TaskLoaded) {
-            // Task saved successfully, go back
-            Navigator.of(context).pop();
+            setState(() {
+              _isLoading = false;
+            });
           }
         },
         child: SingleChildScrollView(
@@ -128,6 +162,7 @@ class _AddEditTaskPageState extends State<AddEditTaskPage> {
                   decoration: const InputDecoration(
                     labelText: 'Title *',
                     border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.title),
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
@@ -135,6 +170,7 @@ class _AddEditTaskPageState extends State<AddEditTaskPage> {
                     }
                     return null;
                   },
+                  enabled: !_isLoading,
                 ),
                 const SizedBox(height: 16),
 
@@ -144,8 +180,10 @@ class _AddEditTaskPageState extends State<AddEditTaskPage> {
                   decoration: const InputDecoration(
                     labelText: 'Description',
                     border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.description),
                   ),
                   maxLines: 3,
+                  enabled: !_isLoading,
                 ),
                 const SizedBox(height: 16),
 
@@ -164,10 +202,14 @@ class _AddEditTaskPageState extends State<AddEditTaskPage> {
                             ? IconButton(
                               icon: const Icon(Icons.clear),
                               onPressed:
-                                  () => setState(() => _selectedDueDate = null),
+                                  _isLoading
+                                      ? null
+                                      : () => setState(
+                                        () => _selectedDueDate = null,
+                                      ),
                             )
                             : null,
-                    onTap: _selectDueDate,
+                    onTap: _isLoading ? null : _selectDueDate,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -187,12 +229,14 @@ class _AddEditTaskPageState extends State<AddEditTaskPage> {
                             ? IconButton(
                               icon: const Icon(Icons.clear),
                               onPressed:
-                                  () => setState(
-                                    () => _selectedReminderDate = null,
-                                  ),
+                                  _isLoading
+                                      ? null
+                                      : () => setState(
+                                        () => _selectedReminderDate = null,
+                                      ),
                             )
                             : null,
-                    onTap: _selectReminderDate,
+                    onTap: _isLoading ? null : _selectReminderDate,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -216,6 +260,7 @@ class _AddEditTaskPageState extends State<AddEditTaskPage> {
                           value: _selectedPriority,
                           decoration: const InputDecoration(
                             border: OutlineInputBorder(),
+                            prefixIcon: Icon(Icons.flag),
                           ),
                           items: const [
                             DropdownMenuItem(value: 0, child: Text('Normal')),
@@ -225,9 +270,11 @@ class _AddEditTaskPageState extends State<AddEditTaskPage> {
                             DropdownMenuItem(value: 4, child: Text('Urgent')),
                           ],
                           onChanged:
-                              (value) => setState(
-                                () => _selectedPriority = value ?? 0,
-                              ),
+                              _isLoading
+                                  ? null
+                                  : (value) => setState(
+                                    () => _selectedPriority = value ?? 0,
+                                  ),
                         ),
                       ],
                     ),
@@ -258,14 +305,19 @@ class _AddEditTaskPageState extends State<AddEditTaskPage> {
                                 decoration: const InputDecoration(
                                   hintText: 'Add label',
                                   border: OutlineInputBorder(),
+                                  prefixIcon: Icon(Icons.label),
                                 ),
+                                enabled: !_isLoading,
                                 onFieldSubmitted: _addLabel,
                               ),
                             ),
                             const SizedBox(width: 8),
                             IconButton(
                               icon: const Icon(Icons.add),
-                              onPressed: () => _addLabel(_labelController.text),
+                              onPressed:
+                                  _isLoading
+                                      ? null
+                                      : () => _addLabel(_labelController.text),
                             ),
                           ],
                         ),
@@ -278,7 +330,10 @@ class _AddEditTaskPageState extends State<AddEditTaskPage> {
                                     .map(
                                       (label) => Chip(
                                         label: Text(label),
-                                        onDeleted: () => _removeLabel(label),
+                                        onDeleted:
+                                            _isLoading
+                                                ? null
+                                                : () => _removeLabel(label),
                                       ),
                                     )
                                     .toList(),
@@ -293,11 +348,33 @@ class _AddEditTaskPageState extends State<AddEditTaskPage> {
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
-                    onPressed: _saveTask,
+                    onPressed:
+                        _isLoading
+                            ? null
+                            : () {
+                              Navigator.of(context).pop();
+                              _saveTask();
+                            },
                     style: ElevatedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
-                    child: Text(_isEditing ? 'Update Task' : 'Create Task'),
+                    child:
+                        _isLoading
+                            ? const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                ),
+                                SizedBox(width: 12),
+                                Text('Saving...'),
+                              ],
+                            )
+                            : Text(_isEditing ? 'Update Task' : 'Create Task'),
                   ),
                 ),
               ],
@@ -381,49 +458,146 @@ class _AddEditTaskPageState extends State<AddEditTaskPage> {
     });
   }
 
-  void _saveTask() {
+  void _showDeleteDialog() {
+    if (_editingTask == null) return;
+
+    showDialog(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: const Text('Delete Task'),
+          content: Text(
+            'Are you sure you want to delete "${_editingTask!.title}"?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () async {
+                Navigator.of(dialogContext).pop();
+                setState(() {
+                  _isLoading = true;
+                });
+
+                try {
+                  // Cancel existing reminder notification if any
+                  if (_editingTask!.reminderAt != null) {
+                    await _notificationService.cancelTaskReminder(
+                      _editingTask!.id,
+                    );
+                  }
+
+                  // Delete the task
+                  context.read<TaskBloc>().add(DeleteTask(_editingTask!.id));
+
+                  // Navigate back to home using replacement to clear the stack
+                  Navigator.of(context).pushNamedAndRemoveUntil(
+                    AppRoutes.home,
+                    (Route<dynamic> route) => false,
+                  );
+
+                  // Show success message
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Task deleted successfully'),
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
+                } catch (e) {
+                  setState(() {
+                    _isLoading = false;
+                  });
+
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Failed to delete task: $e'),
+                      duration: const Duration(seconds: 3),
+                    ),
+                  );
+                }
+              },
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.error,
+              ),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _saveTask() async {
     if (!_formKey.currentState!.validate()) {
       return;
     }
 
-    print('AddEditTaskPage - Saving task');
-    print('  Is editing: $_isEditing');
-    print('  Title: ${_titleController.text}');
+    setState(() {
+      _isLoading = true;
+    });
 
-    if (_isEditing && _editingTask != null) {
-      // Update existing task
-      final updatedTask = TaskModel(
-        id: _editingTask!.id,
-        title: _titleController.text.trim(),
-        description: _descriptionController.text.trim(),
-        isCompleted: _editingTask!.isCompleted,
-        priority: _selectedPriority,
-        labels: _labels,
-        dueDate: _selectedDueDate,
-        reminderAt: _selectedReminderDate,
-        createdAt: _editingTask!.createdAt,
-        updatedAt: DateTime.now(),
+    try {
+      if (_isEditing && _editingTask != null) {
+        // Update existing task
+        final updatedTask = TaskModel(
+          id: _editingTask!.id,
+          title: _titleController.text.trim(),
+          description: _descriptionController.text.trim(),
+          isCompleted: _editingTask!.isCompleted,
+          priority: _selectedPriority,
+          labels: _labels,
+          dueDate: _selectedDueDate,
+          reminderAt: _selectedReminderDate,
+          createdAt: _editingTask!.createdAt,
+          updatedAt: DateTime.now(),
+        );
+
+        // Cancel old reminder if it existed
+        if (_editingTask!.reminderAt != null) {
+          await _notificationService.cancelTaskReminder(_editingTask!.id);
+        }
+
+        // Schedule new reminder if set
+        if (_selectedReminderDate != null) {
+          await _notificationService.scheduleTaskReminder(updatedTask);
+        }
+
+        context.read<TaskBloc>().add(UpdateTask(updatedTask));
+      } else {
+        // Create new task
+        final newTask = TaskModel(
+          id: DateTime.now().millisecondsSinceEpoch.toString(),
+          title: _titleController.text.trim(),
+          description: _descriptionController.text.trim(),
+          isCompleted: false,
+          priority: _selectedPriority,
+          labels: _labels,
+          dueDate: _selectedDueDate,
+          reminderAt: _selectedReminderDate,
+          createdAt: DateTime.now(),
+          updatedAt: null,
+        );
+
+        // Schedule reminder if set
+        if (_selectedReminderDate != null) {
+          await _notificationService.scheduleTaskReminder(newTask);
+        }
+
+        context.read<TaskBloc>().add(AddTask(newTask));
+      }
+
+      // Navigate back to home after successful save
+      Navigator.of(context).pushReplacementNamed(AppRoutes.home);
+    } catch (e) {
+      setState(() {
+        _isLoading = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to save task: ${e.toString()}')),
       );
-
-      print('AddEditTaskPage - Updating task: ${updatedTask.id}');
-      context.read<TaskBloc>().add(UpdateTask(updatedTask));
-    } else {
-      // Create new task
-      final newTask = TaskModel(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        title: _titleController.text.trim(),
-        description: _descriptionController.text.trim(),
-        isCompleted: false,
-        priority: _selectedPriority,
-        labels: _labels,
-        dueDate: _selectedDueDate,
-        reminderAt: _selectedReminderDate,
-        createdAt: DateTime.now(),
-        updatedAt: null,
-      );
-
-      print('AddEditTaskPage - Creating new task');
-      context.read<TaskBloc>().add(AddTask(newTask));
     }
   }
 

@@ -25,7 +25,10 @@ class _LoginPageState extends State<LoginPage> {
       body: BlocConsumer<AuthBloc, AuthState>(
         listener: (context, state) {
           if (state is Authenticated) {
-            Navigator.pushReplacementNamed(context, AppRoutes.home);
+            Navigator.of(context).pushNamedAndRemoveUntil(
+              AppRoutes.home,
+              (Route<dynamic> route) => false,
+            );
           }
           if (state is AuthFailure) {
             ScaffoldMessenger.of(
@@ -35,65 +38,196 @@ class _LoginPageState extends State<LoginPage> {
         },
         builder: (context, state) {
           final isLoading = state is AuthLoading;
-          return Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                children: [
-                  TextFormField(
-                    controller: _emailCtrl,
-                    decoration: const InputDecoration(labelText: 'Email'),
-                    validator: Validators.email,
-                  ),
-                  TextFormField(
-                    controller: _pwdCtrl,
-                    decoration: const InputDecoration(labelText: 'Password'),
-                    obscureText: true,
-                    validator: (v) => Validators.minLength(v, 6),
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: isLoading
-                        ? null
-                        : () {
-                            if (_formKey.currentState!.validate()) {
-                              context.read<AuthBloc>().add(
-                                EmailSignInRequested(
-                                  _emailCtrl.text.trim(),
-                                  _pwdCtrl.text,
+
+          return SafeArea(
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  children: [
+                    // Add some top spacing
+                    SizedBox(height: MediaQuery.of(context).size.height * 0.05),
+
+                    // Main login form
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 400),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // Email field
+                            TextFormField(
+                              controller: _emailCtrl,
+                              keyboardType: TextInputType.emailAddress,
+                              textInputAction: TextInputAction.next,
+                              decoration: const InputDecoration(
+                                labelText: 'Email',
+                                prefixIcon: Icon(Icons.email_outlined),
+                                border: OutlineInputBorder(),
+                              ),
+                              validator: Validators.email,
+                            ),
+
+                            const SizedBox(height: 20),
+
+                            // Password field
+                            TextFormField(
+                              controller: _pwdCtrl,
+                              obscureText: true,
+                              textInputAction: TextInputAction.done,
+                              decoration: const InputDecoration(
+                                labelText: 'Password',
+                                prefixIcon: Icon(Icons.lock_outlined),
+                                border: OutlineInputBorder(),
+                              ),
+                              validator: (v) => Validators.minLength(v, 6),
+                              onFieldSubmitted: (_) {
+                                if (_formKey.currentState!.validate()) {
+                                  context.read<AuthBloc>().add(
+                                    EmailSignInRequested(
+                                      _emailCtrl.text.trim(),
+                                      _pwdCtrl.text,
+                                    ),
+                                  );
+                                }
+                              },
+                            ),
+
+                            const SizedBox(height: 24),
+
+                            // Sign in button
+                            SizedBox(
+                              height: 50,
+                              child: ElevatedButton(
+                                onPressed:
+                                    isLoading
+                                        ? null
+                                        : () {
+                                          if (_formKey.currentState!
+                                              .validate()) {
+                                            context.read<AuthBloc>().add(
+                                              EmailSignInRequested(
+                                                _emailCtrl.text.trim(),
+                                                _pwdCtrl.text,
+                                              ),
+                                            );
+                                          }
+                                        },
+                                child:
+                                    isLoading
+                                        ? const SizedBox(
+                                          height: 20,
+                                          width: 20,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                        : const Text(
+                                          'Sign In',
+                                          style: TextStyle(fontSize: 16),
+                                        ),
+                              ),
+                            ),
+
+                            const SizedBox(height: 16),
+
+                            // Forgot password link
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                onPressed:
+                                    () => Navigator.pushNamed(
+                                      context,
+                                      AppRoutes.resetPassword,
+                                    ),
+                                child: const Text('Forgot password?'),
+                              ),
+                            ),
+
+                            const SizedBox(height: 24),
+
+                            // Divider with text
+                            const Row(
+                              children: [
+                                Expanded(child: Divider()),
+                                Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 16),
+                                  child: Text(
+                                    'OR',
+                                    style: TextStyle(
+                                      color: Colors.grey,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
                                 ),
-                              );
-                            }
-                          },
-                    child: isLoading
-                        ? const CircularProgressIndicator()
-                        : const Text('Sign In'),
-                  ),
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: () =>
-                        Navigator.pushNamed(context, AppRoutes.signup),
-                    child: const Text('Create account'),
-                  ),
-                  TextButton(
-                    onPressed: () =>
-                        Navigator.pushNamed(context, AppRoutes.resetPassword),
-                    child: const Text('Forgot password?'),
-                  ),
-                  const Divider(),
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.login),
-                    onPressed: () =>
-                        context.read<AuthBloc>().add(GoogleSignInRequested()),
-                    label: const Text('Sign in with Google'),
-                  ),
-                ],
+                                Expanded(child: Divider()),
+                              ],
+                            ),
+
+                            const SizedBox(height: 24),
+
+                            // Google sign in button
+                            SizedBox(
+                              height: 50,
+                              child: OutlinedButton.icon(
+                                icon: const Icon(Icons.login),
+                                onPressed:
+                                    isLoading
+                                        ? null
+                                        : () => context.read<AuthBloc>().add(
+                                          GoogleSignInRequested(),
+                                        ),
+                                label: const Text(
+                                  'Sign in with Google',
+                                  style: TextStyle(fontSize: 16),
+                                ),
+                              ),
+                            ),
+
+                            const SizedBox(height: 32),
+
+                            // Create account link
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Text(
+                                  "Don't have an account? ",
+                                  style: TextStyle(color: Colors.grey),
+                                ),
+                                TextButton(
+                                  onPressed:
+                                      () => Navigator.pushNamed(
+                                        context,
+                                        AppRoutes.signup,
+                                      ),
+                                  child: const Text(
+                                    'Create account',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           );
         },
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _emailCtrl.dispose();
+    _pwdCtrl.dispose();
+    super.dispose();
   }
 }

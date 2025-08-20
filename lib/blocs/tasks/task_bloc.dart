@@ -137,6 +137,7 @@ class TaskBloc extends Bloc<TaskEvent, TaskState> {
   }
 
   Future<void> _onUpdate(UpdateTask event, Emitter<TaskState> emit) async {
+    emit(const TaskUpdating());
     if (_currentUserId == null || _currentUserId!.isEmpty) {
       emit(const TaskFailure('User not authenticated'));
       return;
@@ -160,8 +161,10 @@ class TaskBloc extends Bloc<TaskEvent, TaskState> {
 
       // Update UI immediately
       final updatedTasks = localTaskRepository.getAllTasks(_currentUserId!);
-      emit(TaskLoaded(updatedTasks));
 
+      print('objects are here: $updatedTasks');
+      emit(TaskLoaded(updatedTasks));
+      emit(const TaskUpdated());
       // Trigger sync
       add(const SyncTasks());
     } catch (e) {
@@ -197,10 +200,10 @@ class TaskBloc extends Bloc<TaskEvent, TaskState> {
 
       // Update UI immediately
       final updatedTasks = localTaskRepository.getAllTasks(_currentUserId!);
-      emit(TaskLoaded(updatedTasks));
 
       // Trigger sync
       add(const SyncTasks());
+      emit(TaskLoaded(updatedTasks));
     } catch (e) {
       emit(TaskFailure('Failed to delete task: ${e.toString()}'));
     }

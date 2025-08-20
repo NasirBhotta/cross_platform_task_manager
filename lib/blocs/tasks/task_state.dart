@@ -33,3 +33,11 @@ class TaskFailure extends TaskState {
   @override
   List<Object?> get props => [message];
 }
+
+class TaskUpdating extends TaskState {
+  const TaskUpdating();
+}
+
+class TaskUpdated extends TaskState {
+  const TaskUpdated();
+}

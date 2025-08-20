@@ -21,7 +21,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       if (user != null) {
         add(AuthCheckRequested());
       } else {
-        add(SignOutRequested());
+        add(AuthCheckRequested());
       }
     });
   }

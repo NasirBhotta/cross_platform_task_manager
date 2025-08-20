@@ -28,13 +28,20 @@ dependencies:
   hive:
   hive_flutter:
   connectivity_plus:
-  flutter_local_notifications:
   image_picker:
   path_provider:
   cached_network_image:
   intl:
   get_it:
   dio:
+  shared_preferences:
+  provider: 
+  flutter_local_notifications:
+  permission_handler:
+  timezone: 
+  file_picker: 
+  share_plus: 
+  url_launcher: 
 
 dev_dependencies:
   flutter_test:
