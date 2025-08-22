@@ -42,53 +42,30 @@ class _AddEditTaskPageState extends State<AddEditTaskPage> {
       final route = ModalRoute.of(context);
       final arguments = route?.settings.arguments;
 
-      print('=== AddEditTaskPage DEBUG ===');
-      print('Route name: ${route?.settings.name}');
-      print('Arguments: $arguments');
-      print('Arguments type: ${arguments.runtimeType}');
-      print('Is arguments null: ${arguments == null}');
-
       if (arguments is TaskModel) {
         _editingTask = arguments;
         _isEditing = true;
-        print('SUCCESS: Found TaskModel argument');
-        print('Task ID: ${_editingTask?.id}');
-        print('Task Title: ${_editingTask?.title}');
-        print('Task Description: ${_editingTask?.description}');
+
         _loadTaskData();
       } else {
         _isEditing = false;
-        print('No TaskModel found - creating new task');
-        if (arguments != null) {
-          print('Arguments content: $arguments');
-        }
+
+        if (arguments != null) {}
       }
 
       _isInitialized = true;
-      print('=== END DEBUG ===');
     }
   }
 
   void _loadTaskData() {
     if (_editingTask == null) return;
 
-    print('AddEditTaskPage - Loading task data for editing');
-
-    // Pre-populate form fields
     _titleController.text = _editingTask!.title;
     _descriptionController.text = _editingTask!.description;
     _selectedDueDate = _editingTask!.dueDate;
     _selectedReminderDate = _editingTask!.reminderAt;
     _selectedPriority = _editingTask!.priority;
     _labels = List<String>.from(_editingTask!.labels);
-
-    print('AddEditTaskPage - Loaded data:');
-    print('  Title: ${_titleController.text}');
-    print('  Description: ${_descriptionController.text}');
-    print('  Due date: $_selectedDueDate');
-    print('  Reminder date: $_selectedReminderDate');
-    print('  Priority: $_selectedPriority');
-    print('  Labels: $_labels');
   }
 
   @override

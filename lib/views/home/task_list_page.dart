@@ -46,13 +46,9 @@ class _TaskListPageState extends State<TaskListPage> {
     final authState = context.read<AuthBloc>().state;
     if (authState is Authenticated) {
       _currentUserId = authState.uid;
-      print(
-        'TaskListPage - initState: Loading tasks for user: $_currentUserId',
-      );
+
       context.read<TaskBloc>().add(LoadTasks(authState.uid));
-    } else {
-      print('TaskListPage - initState: User not authenticated');
-    }
+    } else {}
   }
 
   List<TaskModel> _filterTasks(List<TaskModel> tasks) {
@@ -295,16 +291,8 @@ class _TaskListPageState extends State<TaskListPage> {
   }
 
   Future<void> _navigateToTaskDetail(TaskModel task, String userId) async {
-    print('=== NAVIGATION DEBUG START ===');
-    print('TaskListPage - Tapping task ${task.id}');
-    print('TaskListPage - Task object: $task');
-    print('TaskListPage - Task type: ${task.runtimeType}');
-    print('TaskListPage - Task title: ${task.title}');
-    print('TaskListPage - Task description: ${task.description}');
-
     // Additional validation
     if (task.id.toString().isEmpty) {
-      print('TaskListPage - ERROR: Task ID is null or empty!');
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Invalid task selected')));
@@ -312,7 +300,6 @@ class _TaskListPageState extends State<TaskListPage> {
     }
 
     if (task.title.isEmpty) {
-      print('TaskListPage - ERROR: Task title is null or empty!');
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Task data is incomplete')));
@@ -321,26 +308,15 @@ class _TaskListPageState extends State<TaskListPage> {
 
     // Test the task object before navigation
     try {
-      print('TaskListPage - Task validation passed');
-      print(
-        'TaskListPage - About to navigate with route: ${AppRoutes.taskDetail}',
-      );
-      print('TaskListPage - Passing task as argument: $task');
-
       final result = await Navigator.pushNamed(
         context,
         AppRoutes.taskDetail,
         arguments: task,
       );
 
-      print('TaskListPage - Navigation completed, result: $result');
-      print('=== NAVIGATION DEBUG END ===');
-
       // Refresh tasks when returning from detail page
       context.read<TaskBloc>().add(LoadTasks(userId));
     } catch (e, stackTrace) {
-      print('TaskListPage - Navigation error: $e');
-      print('TaskListPage - Stack trace: $stackTrace');
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Navigation failed: $e')));
@@ -363,7 +339,7 @@ class _TaskListPageState extends State<TaskListPage> {
         // If user changed, reload tasks
         if (_currentUserId != userId) {
           _currentUserId = userId;
-          print('TaskListPage - User changed, loading tasks for: $userId');
+
           WidgetsBinding.instance.addPostFrameCallback((_) {
             context.read<TaskBloc>().add(LoadTasks(userId));
           });
@@ -437,9 +413,7 @@ class _TaskListPageState extends State<TaskListPage> {
           ),
           body: BlocConsumer<TaskBloc, TaskState>(
             listener: (context, state) {
-              print('TaskListPage - BLoC state changed: ${state.runtimeType}');
               if (state is TaskFailure) {
-                print('TaskListPage - Task failure: ${state.message}');
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(state.message),
@@ -453,19 +427,13 @@ class _TaskListPageState extends State<TaskListPage> {
               }
             },
             builder: (context, state) {
-              print('TaskListPage - Building with state: ${state.runtimeType}');
-
               if (state is TaskLoading) {
-                print('TaskListPage - Showing loading indicator');
                 return const Center(child: CircularProgressIndicator());
               }
 
               if (state is TaskLoaded) {
                 final allTasks = state.tasks;
                 final filteredTasks = _filterTasks(allTasks);
-                print(
-                  'TaskListPage - Loaded ${allTasks.length} tasks, filtered to ${filteredTasks.length}',
-                );
 
                 return Column(
                   children: [
@@ -565,9 +533,6 @@ class _TaskListPageState extends State<TaskListPage> {
                                   itemCount: filteredTasks.length,
                                   itemBuilder: (context, index) {
                                     final task = filteredTasks[index];
-                                    print(
-                                      'TaskListPage - Building item $index: ${task.id} - ${task.title}',
-                                    );
 
                                     return _buildTaskCard(task, userId);
                                   },
@@ -580,7 +545,6 @@ class _TaskListPageState extends State<TaskListPage> {
 
               // Handle initial state or other states
               if (state is TaskInitial) {
-                print('TaskListPage - Initial state, triggering load');
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   context.read<TaskBloc>().add(LoadTasks(userId));
                 });
@@ -588,7 +552,6 @@ class _TaskListPageState extends State<TaskListPage> {
               }
 
               if (state is TaskFailure) {
-                print('TaskListPage - Task failure state: ${state.message}');
                 return Center(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -612,17 +575,14 @@ class _TaskListPageState extends State<TaskListPage> {
                 );
               }
 
-              print('TaskListPage - Showing start message');
               return const Center(child: Text('Start by adding a task'));
             },
           ),
           floatingActionButton: FloatingActionButton(
             onPressed: () {
-              print('TaskListPage - Navigating to add task');
               Navigator.pushNamed(context, AppRoutes.addEditTask).then((
                 result,
               ) {
-                print('TaskListPage - Returned from add/edit task page');
                 // Refresh tasks when returning
                 context.read<TaskBloc>().add(LoadTasks(userId));
               });
@@ -659,9 +619,6 @@ class _TaskListPageState extends State<TaskListPage> {
                     value: task.isCompleted,
                     onChanged: (value) {
                       if (value != null) {
-                        print(
-                          'TaskListPage - Toggling task ${task.id} to: $value',
-                        );
                         context.read<TaskBloc>().add(
                           ToggleComplete(task.id, value),
                         );

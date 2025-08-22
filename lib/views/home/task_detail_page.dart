@@ -30,12 +30,7 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
     final route = ModalRoute.of(context);
     final arguments = route?.settings.arguments;
 
-    print('TaskDetailPage - Route: ${route?.settings.name}');
-    print('TaskDetailPage - Arguments type: ${arguments.runtimeType}');
-    print('TaskDetailPage - Arguments: $arguments');
-
     if (arguments == null) {
-      print('TaskDetailPage - ERROR: Arguments are null');
       return;
     }
 
@@ -43,17 +38,9 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
       setState(() {
         _task = arguments;
       });
-      print('TaskDetailPage - SUCCESS: Task loaded from arguments');
-      print('TaskDetailPage - Task ID: ${_task?.id}');
-      print('TaskDetailPage - Task Title: ${_task?.title}');
     } else {
-      print('TaskDetailPage - ERROR: Arguments are not TaskModel');
-      print('TaskDetailPage - Actual type: ${arguments.runtimeType}');
-
       // Try to handle if it's a Map (common serialization issue)
-      if (arguments is Map) {
-        print('TaskDetailPage - Arguments as Map: $arguments');
-      }
+      if (arguments is Map) {}
     }
   }
 
@@ -711,7 +698,6 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
       _isLoading = true;
     });
 
-    print('TaskDetailPage - Toggling task ${task.id} to: $isCompleted');
     context.read<TaskBloc>().add(ToggleComplete(task.id, isCompleted));
   }
 
